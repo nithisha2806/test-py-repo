@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Waste Segregation</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="container">
+
+<button onclick="toggleDark()">🌙 Toggle Mode</button>
+
+<h1 class="title">♻ Smart Waste Segregation</h1>
+
+<p class="subtitle">
+AI-powered waste classification system
+</p>
+
+<hr>
+
+<!-- FEATURES -->
+<h3 class="feature-title">✨ Features</h3>
+
+<div class="features">
+    <div>🔍 Upload image detection</div>
+    <div>📷 Webcam detection</div>
+    <div>📊 Detection results</div>
+    <div>🌍 Eco guidance</div>
+    <div>🔊 Voice output</div>
+</div>
+
+<hr style="opacity:0.3;">
+
+<!-- HIGHLIGHTS -->
+<div class="highlights">
+    <div class="card">
+        ⚡ Fast Detection
+        <p>Instant AI-based classification</p>
+    </div>
+
+    <div class="card">
+        🎯 High Accuracy
+        <p>Reliable trained model</p>
+    </div>
+
+    <div class="card">
+        🌱 Eco Friendly
+        <p>Supports sustainability</p>
+    </div>
+</div>
+
+<hr>
+
+<p style="font-size:13px; color:#555;">
+✔ Works with images & webcam <br>
+✔ Real-time detection support
+</p>
+
+<a href="/detect">
+    <button>🚀 Start Detection</button>
+</a>
+
+<hr>
+
+<p class="footer">
+Developed by Nithisha | B.Tech Project
+</p>
+
+</div>
+
+<script>
+function toggleDark(){
+    document.body.classList.toggle("dark");
+}
+</script>
+
+</body>
+</html>

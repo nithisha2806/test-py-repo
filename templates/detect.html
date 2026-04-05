@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Detect</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Waste Detection</h2>
+
+<!-- 🌙 DARK MODE -->
+<button onclick="toggleDark()">🌙 Toggle Mode</button>
+
+<!-- ✅ TABS -->
+<div class="tabs">
+    <button class="tab active" onclick="showUpload()">📁 Upload</button>
+    <button class="tab" onclick="showWebcam()">📷 Webcam</button>
+</div>
+
+<hr>
+
+<!-- ✅ UPLOAD SECTION -->
+<div id="uploadSection">
+    <input type="file" id="fileInput">
+    <button onclick="uploadImage()">Predict</button>
+    <img id="preview" width="300">
+</div>
+
+<!-- ✅ WEBCAM SECTION -->
+<div id="webcamSection" style="display:none;">
+    <video id="video" width="300" autoplay></video>
+    <button onclick="capture()">Capture</button>
+</div>
+
+<p class="loader" id="loader">⏳ Detecting...</p>
+
+<h3 id="result"></h3>
+<div class="bar" id="bar"></div>
+
+<p id="stats"></p>
+
+<button id="downloadBtn" style="display:none;" onclick="download()">📄 Download</button>
+<button id="moreBtn" style="display:none;">ℹ More Info</button>
+
+<button onclick="location.reload()">🔄 Reset</button>
+
+</div>
+
+<script>
+
+/* DARK MODE */
+function toggleDark() {
+    document.body.classList.toggle("dark");
+}
+
+/* VIDEO */
+const video = document.getElementById('video');
+
+/* STATS */
+let count = {plastic:0, metal:0, paper:0, organic:0};
+
+/* ✅ TAB SWITCH */
+function showUpload(){
+    document.getElementById('uploadSection').style.display = "block";
+    document.getElementById('webcamSection').style.display = "none";
+    setActiveTab(0);
+}
+
+function showWebcam(){
+    document.getElementById('webcamSection').style.display = "block";
+    document.getElementById('uploadSection').style.display = "none";
+
+    document.getElementById('preview').src = "";
+
+    navigator.mediaDevices.getUserMedia({video:true})
+    .then(stream => video.srcObject = stream);
+
+    setActiveTab(1);
+}
+
+function setActiveTab(index){
+    let tabs = document.querySelectorAll('.tab');
+    tabs.forEach(t => t.classList.remove('active'));
+    tabs[index].classList.add('active');
+}
+
+/* UPLOAD */
+function uploadImage(){
+    const file = document.getElementById('fileInput').files[0];
+    const reader = new FileReader();
+
+    reader.onloadend = function(){
+        document.getElementById('preview').src = reader.result;
+        send(reader.result);
+    }
+
+    reader.readAsDataURL(file);
+}
+
+/* WEBCAM */
+function capture(){
+    const canvas = document.createElement('canvas');
+    canvas.width = 300;
+    canvas.height = 250;
+
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, 300, 250);
+
+    send(canvas.toDataURL());
+}
+
+/* SEND */
+function send(image){
+    document.getElementById('loader').style.display = "block";
+
+    fetch('/predict',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({image:image})
+    })
+    .then(res => res.json())
+    .then(data=>{
+        document.getElementById('loader').style.display = "none";
+
+        /* RESULT */
+        document.getElementById('result').innerText =
+        "Detection: " + data.class + " (" + data.confidence + "%)";
+
+        /* BAR */
+        document.getElementById('bar').style.width =
+        data.confidence + "%";
+
+        /* VOICE */
+        speechSynthesis.speak(
+            new SpeechSynthesisUtterance("Detected " + data.class)
+        );
+
+        /* STATS */
+        count[data.class]++;
+        document.getElementById("stats").innerText =
+        "Detection Count → " +
+        "Plastic: "+count.plastic+
+        " | Metal: "+count.metal+
+        " | Paper: "+count.paper+
+        " | Organic: "+count.organic;
+
+        /* DOWNLOAD */
+        window.lastResult = data;
+        document.getElementById('downloadBtn').style.display = "block";
+
+        /* MORE INFO */
+        let btn = document.getElementById('moreBtn');
+        btn.style.display = "block";
+        btn.onclick = ()=>window.location.href="/result?type="+data.class;
+
+    });
+}
+
+/* DOWNLOAD */
+function download(){
+    const text = "Waste: " + window.lastResult.class +
+    "\nConfidence: " + window.lastResult.confidence + "%";
+
+    const blob = new Blob([text], {type:"text/plain"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "report.txt";
+    a.click();
+}
+
+</script>
+
+</body>
+</html>
