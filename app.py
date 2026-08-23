@@ -7,10 +7,27 @@ import os
 
 app = Flask(__name__)
 
-# Load trained AI model
-model = tf.keras.models.load_model("model.h5")
+# Recreate the same CNN architecture used during training
+model = tf.keras.Sequential([
+    tf.keras.layers.Input(shape=(128, 128, 3)),
 
-# Classes used during model training
+    tf.keras.layers.Conv2D(32, (3, 3), activation="relu"),
+    tf.keras.layers.MaxPooling2D(2, 2),
+
+    tf.keras.layers.Conv2D(64, (3, 3), activation="relu"),
+    tf.keras.layers.MaxPooling2D(2, 2),
+
+    tf.keras.layers.Conv2D(128, (3, 3), activation="relu"),
+    tf.keras.layers.MaxPooling2D(2, 2),
+
+    tf.keras.layers.Flatten(),
+    tf.keras.layers.Dense(128, activation="relu"),
+    tf.keras.layers.Dense(4, activation="softmax")
+])
+
+# Load trained weights from model.h5
+model.load_weights("model.h5")
+
 CLASS_NAMES = ["glass", "metal", "organic", "plastic"]
 
 
@@ -29,21 +46,20 @@ def predict():
     data = request.get_json()
     image_data = data["image"]
 
-    # Decode image
     encoded = image_data.split(",")[1]
+
     nparr = np.frombuffer(
         base64.b64decode(encoded),
         np.uint8
     )
+
     img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
 
-    # Preprocessing
     img = cv2.resize(img, (128, 128))
     img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     img = img / 255.0
     img = np.expand_dims(img, axis=0)
 
-    # AI prediction
     predictions = model.predict(img, verbose=0)
 
     class_index = int(np.argmax(predictions))
@@ -69,12 +85,10 @@ def result():
     return render_template(
         "result.html",
         waste=waste_type,
-        message=info.get(waste_type, "No info")
+        message=info.get(waste_type, "No information available")
     )
 
 
 if __name__ == "__main__":
-    app.run(
-        host="0.0.0.0",
-        port=int(os.environ.get("PORT", 5000))
-    )
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)

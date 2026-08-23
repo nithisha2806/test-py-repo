@@ -1,6 +1,6 @@
 Flask
-tensorflow==2.18.0
-numpy
+tensorflow==2.15.0
+numpy<2
 opencv-python-headless
 Pillow
 gunicorn
