@@ -1,51 +1,59 @@
 import cv2
 import numpy as np
-import tensorflow as tf
+from tensorflow.keras.models import load_model
 
-# Load trained model
-model = tf.keras.models.load_model("model.h5")
+# Load model
+model = load_model("model.h5")
 
-# Class names (must match your dataset folders)
-class_names = ["metal", "organic", "paper", "plastic"]
+classes = ["plastic", "metal", "paper", "organic"]
 
-# Start webcam
 cap = cv2.VideoCapture(0)
 
-if not cap.isOpened():
-    print("Error: Could not open webcam.")
-    exit()
-
-print("Press 'q' to quit.")
+print("Press 'c' to capture")
+print("Press 'q' to quit")
 
 while True:
     ret, frame = cap.read()
     if not ret:
         break
 
-    # Resize and preprocess
-    img = cv2.resize(frame, (128, 128))
-    img = img / 255.0
-    img = np.expand_dims(img, axis=0)
+    cv2.imshow("Webcam", frame)
 
-    # Predict
-    prediction = model.predict(img, verbose=0)
-    class_index = np.argmax(prediction)
-    confidence = prediction[0][class_index] * 100
+    key = cv2.waitKey(1) & 0xFF
 
-    label = f"{class_names[class_index]} ({confidence:.1f}%)"
+    # Capture
+    if key == ord('c'):
+        print("Captured!")
 
-    # Show prediction on frame
-    cv2.putText(frame, label,
-                (20, 40),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                1,
-                (0, 255, 0),
-                2)
+        # Process image
+        img = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        img = cv2.resize(img, (224, 224))
+        img = img / 255.0
+        img = np.reshape(img, (1, 224, 224, 3))
 
-    cv2.imshow("Smart Waste Segregation - Webcam", frame)
+        # Predict
+        pred = model.predict(img)
+        class_index = np.argmax(pred)
+        confidence = np.max(pred)
 
-    # Press q to quit
-    if cv2.waitKey(1) & 0xFF == ord('q'):
+        label = f"{classes[class_index]} ({confidence*100:.2f}%)"
+
+        # Show result on copied frame
+        result_frame = frame.copy()
+        cv2.putText(result_frame, label, (20, 40),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    1, (0, 255, 0), 2)
+
+        # 👉 SHOW RESULT WINDOW (FREEZE HERE)
+        cv2.imshow("Captured Result", result_frame)
+
+        print("Press any key to continue...")
+
+        cv2.waitKey(0)   # 🔥 THIS FREEZES IMAGE
+
+        cv2.destroyWindow("Captured Result")
+
+    elif key == ord('q'):
         break
 
 cap.release()
