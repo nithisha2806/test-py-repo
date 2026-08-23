@@ -7,8 +7,10 @@ import os
 
 app = Flask(__name__)
 
+# Load trained AI model
 model = tf.keras.models.load_model("model.h5")
 
+# Classes used during model training
 CLASS_NAMES = ["glass", "metal", "organic", "plastic"]
 
 
@@ -29,7 +31,10 @@ def predict():
 
     # Decode image
     encoded = image_data.split(",")[1]
-    nparr = np.frombuffer(base64.b64decode(encoded), np.uint8)
+    nparr = np.frombuffer(
+        base64.b64decode(encoded),
+        np.uint8
+    )
     img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
 
     # Preprocessing
@@ -38,7 +43,7 @@ def predict():
     img = img / 255.0
     img = np.expand_dims(img, axis=0)
 
-    # Prediction
+    # AI prediction
     predictions = model.predict(img, verbose=0)
 
     class_index = int(np.argmax(predictions))

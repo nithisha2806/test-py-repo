@@ -4,3 +4,4 @@ numpy
 opencv-python-headless
 Pillow
 gunicorn
+python-3.10.13
